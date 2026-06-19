@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pan India Supply View — Manpower Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#F7F6F3;--surface:#FFFFFF;--surface2:#F0EEE9;
+  --border:rgba(0,0,0,0.10);--border-md:rgba(0,0,0,0.18);
+  --text-1:#1A1916;--text-2:#5C5A55;--text-3:#9A9890;
+  --blue:#185FA5;--blue-lt:#E6F1FB;
+  --green:#1D9E75;--green-lt:#E1F5EE;
+  --amber:#BA7517;--amber-lt:#FAEEDA;
+  --red:#C0392B;--red-lt:#FCEBEB;
+  --radius:10px;--radius-lg:14px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text-1);font-size:14px;line-height:1.5;min-height:100vh;}
+.nav{background:var(--surface);border-bottom:1px solid var(--border-md);position:sticky;top:0;z-index:100;}
+.nav-inner{max-width:1160px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;}
+.nav-brand{font-size:14px;font-weight:700;padding:14px 0;margin-right:2rem;white-space:nowrap;}
+.nav-tab{padding:14px 18px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;}
+.nav-tab:hover{color:var(--text-1);}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.page{max-width:1160px;margin:0 auto;padding:2rem 1.5rem 4rem;}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+.header{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:1.25rem;border-bottom:1px solid var(--border-md);margin-bottom:1.75rem;}
+.header-left h1{font-size:22px;font-weight:600;letter-spacing:-.3px;}
+.header-left p{font-size:12px;color:var(--text-2);margin-top:3px;}
+.header-badge{font-size:12px;color:var(--text-2);text-align:right;}
+.header-badge strong{display:block;font-size:20px;font-weight:600;}
+.section-title{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:1.75rem 0 .75rem;}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+.kpi-label{font-size:11px;color:var(--text-2);margin-bottom:5px;}
+.kpi-value{font-size:24px;font-weight:600;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--text-3);margin-top:4px;}
+.kpi-sub.up{color:var(--green);}.kpi-sub.down{color:var(--red);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:700px){.two-col{grid-template-columns:1fr;}}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+@media(max-width:800px){.three-col{grid-template-columns:1fr 1fr;}}
+@media(max-width:500px){.three-col{grid-template-columns:1fr;}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;}
+.card-title{font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:14px;}
+.conv-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.conv-label{font-size:11px;color:var(--text-2);min-width:148px;}
+.conv-track{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.conv-fill{height:100%;background:var(--blue);border-radius:3px;}
+.conv-pct{font-size:11px;font-weight:600;min-width:34px;text-align:right;}
+.city-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;}
+.city-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;}
+.city-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.city-name{font-size:13px;font-weight:600;}.city-hc{font-size:11px;color:var(--text-2);margin-top:2px;}
+.badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+.badge-green{background:var(--green-lt);color:#0F6E56;}.badge-red{background:var(--red-lt);color:var(--red);}.badge-amber{background:var(--amber-lt);color:var(--amber);}
+.funnel-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.funnel-row:last-child{border-bottom:none;}.funnel-key{color:var(--text-2);}.funnel-val{font-weight:600;}
+.data-table{width:100%;border-collapse:collapse;font-size:12px;}
+.data-table th{padding:7px 10px;background:var(--surface2);font-weight:600;color:var(--text-2);border-bottom:1px solid var(--border-md);text-align:left;}
+.data-table td{padding:7px 10px;border-bottom:1px solid var(--border);}
+.data-table tr:last-child td{border-bottom:none;}
+.pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+.pill-red{background:var(--red-lt);color:var(--red);}.pill-green{background:var(--green-lt);color:#0F6E56;}
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;}
+.asset-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.asset-row:last-child{border-bottom:none;}
+.asset-ok{color:var(--green);font-weight:600;}.asset-warn{color:var(--amber);font-weight:600;}
+.slider-block{margin-bottom:12px;}
+.slider-header{display:flex;justify-content:space-between;margin-bottom:4px;}
+.slider-lbl{font-size:12px;color:var(--text-2);}.slider-val{font-size:12px;font-weight:600;}
+input[type=range]{width:100%;height:4px;cursor:pointer;accent-color:var(--blue);-webkit-appearance:none;appearance:none;background:var(--surface2);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--blue);border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--blue);}
+.ramp-table-wrap{overflow-x:auto;margin-top:.75rem;}
+.ramp-table{width:100%;border-collapse:collapse;font-size:11px;}
+.ramp-table th{padding:6px 8px;background:var(--surface2);color:var(--text-2);font-weight:600;border-bottom:1px solid var(--border-md);text-align:center;white-space:nowrap;}
+.ramp-table th:first-child{text-align:left;}
+.ramp-table td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:center;}
+.ramp-table td:first-child{text-align:left;font-weight:600;}
+.ramp-table tfoot td{background:var(--surface2);font-weight:700;}
+.hit{background:var(--green-lt);color:#0F6E56;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;}
+.miss{color:var(--red);font-weight:700;}.warn-text{color:var(--amber);font-weight:700;}.net-pos{color:var(--green);font-weight:700;}
+.city-ramp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;}
+.city-ramp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;}
+.action-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);}
+.action-row:last-child{border-bottom:none;}
+.action-num{width:22px;height:22px;border-radius:50%;background:var(--blue-lt);color:var(--blue);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.action-text{font-size:12px;line-height:1.55;}.action-text strong{color:var(--blue);}
+#eta-pill{display:inline-block;padding:5px 14px;border-radius:20px;font-size:13px;font-weight:700;background:var(--green-lt);color:#0F6E56;border:1px solid rgba(29,158,117,.25);}
+#eta-pill.miss{background:var(--red-lt);color:var(--red);}
+.legend{display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--text-2);flex-wrap:wrap;}
+.footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-size:11px;color:var(--text-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+
+/* ── TVA SPECIFIC ── */
+.tva-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:1rem;}
+.tva-week-chips{display:flex;gap:6px;flex-wrap:wrap;flex:1;}
+.week-chip{padding:4px 12px;font-size:12px;font-weight:500;border:1px solid var(--border-md);border-radius:20px;cursor:pointer;background:var(--surface);color:var(--text-2);}
+.week-chip.active{background:var(--blue-lt);color:var(--blue);border-color:rgba(24,95,165,.3);}
+.week-chip.has-data{border-color:var(--green);color:var(--green);}
+.week-chip.active.has-data{background:var(--green-lt);border-color:var(--green);}
+.btn{padding:6px 14px;font-size:12px;font-weight:500;border:1px solid var(--border-md);border-radius:var(--radius);background:var(--surface);color:var(--text-2);cursor:pointer;}
+.btn:hover{background:var(--surface2);}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn-primary:hover{background:#0C447C;}
+.city-input-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.75rem;}
+.ci-tab{padding:5px 14px;font-size:12px;font-weight:500;border:1px solid var(--border-md);border-radius:20px;cursor:pointer;background:var(--surface);color:var(--text-2);}
+.ci-tab.active{background:var(--blue-lt);color:var(--blue);border-color:rgba(24,95,165,.3);}
+.ci-tab.has-data::after{content:'•';color:var(--green);margin-left:4px;}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;}
+.field label{display:block;font-size:11px;color:var(--text-2);font-weight:500;margin-bottom:3px;}
+.field input{width:100%;padding:7px 10px;font-size:13px;font-weight:600;border:1px solid var(--border-md);border-radius:var(--radius);background:var(--surface);color:var(--text-1);outline:none;}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(24,95,165,.1);}
+.prog-wrap{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width .4s;}
+
+/* insight pills */
+.insight-strip{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.ins-pill{font-size:11px;font-weight:500;padding:4px 10px;border-radius:20px;display:flex;align-items:center;gap:5px;}
+.ins-red{background:var(--red-lt);color:var(--red);}
+.ins-amber{background:var(--amber-lt);color:var(--amber);}
+.ins-green{background:var(--green-lt);color:#0F6E56;}
+
+/* rank table */
+.rank-table{width:100%;border-collapse:collapse;font-size:12px;}
+.rank-table th{padding:7px 10px;background:var(--surface2);font-weight:600;color:var(--text-2);border-bottom:1px solid var(--border-md);text-align:left;white-space:nowrap;}
+.rank-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.rank-table tr:last-child td{border-bottom:none;}
+.rank-num{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-right:6px;}
+.rank-1{background:#FFF3CD;color:#856404;}.rank-2{background:#E2E3E5;color:#383D41;}.rank-3{background:#F8D7C8;color:#7A3219;}
+.risk-flag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;}
+.risk-high{background:var(--red-lt);color:var(--red);}
+.risk-med{background:var(--amber-lt);color:var(--amber);}
+.risk-low{background:var(--green-lt);color:#0F6E56;}
+
+/* comparison delta */
+.delta-pos{color:var(--green);font-weight:700;}
+.delta-neg{color:var(--red);font-weight:700;}
+.delta-neu{color:var(--text-3);}
+
+/* wk-vs-wk */
+.wvw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;}
+.wvw-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+.wvw-label{font-size:11px;color:var(--text-2);margin-bottom:6px;}
+.wvw-vals{display:flex;align-items:baseline;gap:8px;}
+.wvw-cur{font-size:20px;font-weight:700;}
+.wvw-prev{font-size:12px;color:var(--text-3);}
+.wvw-delta{font-size:12px;font-weight:700;}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <span class="nav-brand">Pan India Supply View</span>
+    <button class="nav-tab active" onclick="switchTab('supply',this)">Supply View</button>
+    <button class="nav-tab" onclick="switchTab('ramp',this)">Ramp Plan</button>
+    <button class="nav-tab" onclick="switchTab('tva',this)">Target vs Achievement</button>
+  </div>
+</nav>
+
+<div class="page">
+
+<!-- ═══ TAB 1 — SUPPLY VIEW ═══ -->
+<div id="tab-supply" class="tab-panel active">
+  <div class="header">
+    <div class="header-left">
+      <h1>At-Home Hiring Funnel</h1>
+      <p id="sv-subtitle">Weekly Tracker · Showing: Wk 24 baseline (8–14 Jun 2025)</p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+      <div class="header-badge"><span>Overall target</span><strong id="sv-total-target">574</strong></div>
+      <div id="sv-live-badge" style="display:none;font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--green-lt);color:#0F6E56;border:1px solid rgba(29,158,117,.3);">● Live — from TVA inputs</div>
+    </div>
+  </div>
+
+  <!-- week selector strip (visible when TVA has multiple weeks) -->
+  <div id="sv-week-strip" style="display:none;margin-bottom:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span style="font-size:11px;color:var(--text-2);font-weight:600;">Viewing week:</span>
+    <div id="sv-week-chips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+  </div>
+
+  <div class="section-title" id="sv-kpi-title">Pan India snapshot — Wk 24</div>
+  <div class="kpi-grid" id="sv-kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total headcount</div><div class="kpi-value" id="sv-hc">452</div><div class="kpi-sub down" id="sv-hc-sub">▼ 122 vs target</div></div>
+    <div class="kpi"><div class="kpi-label">Leads acted</div><div class="kpi-value" id="sv-leads">196</div><div class="kpi-sub up">↑ highest in 9 weeks</div></div>
+    <div class="kpi"><div class="kpi-label">Interviewed</div><div class="kpi-value" id="sv-inter">86</div><div class="kpi-sub" id="sv-inter-sub">Offer→Interview: 62%</div></div>
+    <div class="kpi"><div class="kpi-label">Offers made</div><div class="kpi-value" id="sv-offers">53</div><div class="kpi-sub up" id="sv-offers-sub">↑ from 20 last week</div></div>
+    <div class="kpi"><div class="kpi-label">Joined training</div><div class="kpi-value" id="sv-train">20</div><div class="kpi-sub" id="sv-train-sub">Interview→Training: 23%</div></div>
+    <div class="kpi"><div class="kpi-label">Exits</div><div class="kpi-value" id="sv-exit">2</div><div class="kpi-sub up" id="sv-exit-sub">↓ low attrition</div></div>
+  </div>
+
+  <div class="two-col" style="margin-top:1rem;">
+    <div class="card">
+      <div class="card-title" id="sv-conv-title">Pan India conversion rates — Wk 24</div>
+      <div id="conv-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">9-week pipeline trend — Pan India</div>
+      <div style="position:relative;height:190px;"><canvas id="trendChart" role="img" aria-label="Weekly funnel trend">Weekly funnel trend.</canvas></div>
+      <div class="legend" id="trend-legend"></div>
+    </div>
+  </div>
+
+  <div class="section-title" id="sv-city-title">City-wise hiring funnel — Wk 24</div>
+  <div class="city-grid" id="city-grid"></div>
+
+  <div class="two-col" style="margin-top:1rem;">
+    <div class="card"><div class="card-title">BGV status — Wk 24</div><table class="data-table"><thead><tr><th>City</th><th>Total</th><th>In progress</th><th>Insufficiency</th><th>Verified</th><th>%</th></tr></thead><tbody id="bgv-body"></tbody></table></div>
+    <div class="card"><div class="card-title">Logistics & asset compliance</div><div class="asset-grid" id="asset-grid"></div></div>
+  </div>
+  <div class="footer"><span>Pan India Supply View · At-Home Hiring Funnel</span><span id="sv-footer-note">Data as of Wk 24, Jun 2025</span></div>
+</div>
+
+<!-- ═══ TAB 2 — RAMP PLAN ═══ -->
+<div id="tab-ramp" class="tab-panel">
+  <div class="header">
+    <div class="header-left"><h1>Week-by-week ramp plan</h1><p>Current HC: 452 · Target: 574 · Gap: 122 · Adjust levers to model scenarios</p></div>
+    <div class="header-badge"><span>Target reached</span><span id="eta-pill">Wk 31</span></div>
+  </div>
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-title">Adjust assumptions</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem 2rem;">
+      <div class="slider-block"><div class="slider-header"><span class="slider-lbl">Weekly leads (pan India)</span><span class="slider-val" id="v-leads">180</span></div><input type="range" min="100" max="300" value="180" step="5" id="s-leads" oninput="recalc()"></div>
+      <div class="slider-block"><div class="slider-header"><span class="slider-lbl">Offer → Interview (%)</span><span class="slider-val" id="v-offint">45%</span></div><input type="range" min="20" max="80" value="45" step="1" id="s-offint" oninput="recalc()"></div>
+      <div class="slider-block"><div class="slider-header"><span class="slider-lbl">Interview → Training (%)</span><span class="slider-val" id="v-conv">28%</span></div><input type="range" min="10" max="50" value="28" step="1" id="s-conv" oninput="recalc()"></div>
+      <div class="slider-block"><div class="slider-header"><span class="slider-lbl">Training → Certified (%)</span><span class="slider-val" id="v-cert">70%</span></div><input type="range" min="40" max="95" value="70" step="1" id="s-cert" oninput="recalc()"></div>
+      <div class="slider-block"><div class="slider-header"><span class="slider-lbl">Weekly exits (pan India)</span><span class="slider-val" id="v-exit">4</span></div><input type="range" min="1" max="20" value="4" step="1" id="s-exit" oninput="recalc()"></div>
+    </div>
+  </div>
+  <div class="kpi-grid" id="ramp-kpis" style="margin-bottom:1rem;"></div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">Projected headcount trajectory</div><div style="position:relative;height:220px;"><canvas id="rampChart" role="img" aria-label="Ramp trajectory">Ramp chart.</canvas></div><div class="legend" id="ramp-legend"></div></div>
+    <div class="card"><div class="card-title">Required adds by city (12-week plan)</div><div class="city-ramp-grid" id="city-ramp-grid"></div></div>
+  </div>
+  <div class="section-title">Weekly ramp projection</div>
+  <div class="card"><div class="ramp-table-wrap"><table class="ramp-table"><thead><tr><th>Week</th><th>Leads</th><th>Interviewed</th><th>Offers</th><th>Trained</th><th>Certified</th><th>Exits</th><th>Net adds</th><th>HC</th><th>vs Target</th></tr></thead><tbody id="ramp-tbody"></tbody><tfoot><tr id="ramp-tfoot"></tr></tfoot></table></div></div>
+  <div class="section-title">Key actions to unlock this ramp</div>
+  <div class="card" id="actions-list"></div>
+  <div class="footer"><span>Pan India Supply View · Ramp Plan</span><span>Model is illustrative based on current conversion averages</span></div>
+</div>
+
+<!-- ═══ TAB 3 — TARGET VS ACHIEVEMENT ═══ -->
+<div id="tab-tva" class="tab-panel">
+
+  <div class="header">
+    <div class="header-left"><h1>Target vs Achievement</h1><p>Multi-week tracker · Enter data per week per city · All analysis updates live</p></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-primary" onclick="tvaAddWeek()">+ Add week</button>
+      <button class="btn" onclick="tvaReset()">↺ Reset all</button>
+    </div>
+  </div>
+
+  <!-- Week chips -->
+  <div class="section-title">Weeks tracked</div>
+  <div class="tva-toolbar">
+    <div class="tva-week-chips" id="week-chips"></div>
+  </div>
+
+  <!-- Data entry -->
+  <div class="card" id="tva-entry-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;" id="tva-entry-title">Week 1 — Bengaluru (BLR)</div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:2px;">Select city tab below · fields auto-save as you type</div>
+      </div>
+      <div class="city-input-tabs" id="city-input-tabs">
+        <button class="ci-tab active" id="cit-0" onclick="tvaSelectCity(0,this)">BLR</button>
+        <button class="ci-tab" id="cit-1" onclick="tvaSelectCity(1,this)">GGN</button>
+        <button class="ci-tab" id="cit-2" onclick="tvaSelectCity(2,this)">NOA</button>
+        <button class="ci-tab" id="cit-3" onclick="tvaSelectCity(3,this)">HYD</button>
+        <button class="ci-tab" id="cit-4" onclick="tvaSelectCity(4,this)">MUM</button>
+      </div>
+    </div>
+    <div class="field-grid">
+      <div class="field"><label>Headcount (actual)</label><input type="number" id="tf-hc" placeholder="e.g. 220" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Target headcount</label><input type="number" id="tf-tgt" placeholder="e.g. 292" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Leads acted</label><input type="number" id="tf-leads" placeholder="e.g. 130" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Interviewed</label><input type="number" id="tf-inter" placeholder="e.g. 55" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Selected (offers)</label><input type="number" id="tf-offers" placeholder="e.g. 30" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Joined training</label><input type="number" id="tf-train" placeholder="e.g. 12" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Certified</label><input type="number" id="tf-cert" placeholder="e.g. 8" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Live (1st prick)</label><input type="number" id="tf-live" placeholder="e.g. 8" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Exits this week</label><input type="number" id="tf-exit" placeholder="e.g. 2" min="0" oninput="tvaOnInput()"></div>
+      <div class="field"><label>Absconded (training)</label><input type="number" id="tf-abs" placeholder="e.g. 1" min="0" oninput="tvaOnInput()"></div>
+    </div>
+    <!-- Live city insight pills -->
+    <div id="tva-city-pills" style="display:none;margin-top:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <div style="flex:1;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span id="tva-prog-label" style="color:var(--text-2);"></span><span id="tva-prog-pct" style="font-weight:700;"></span></div>
+          <div class="prog-wrap"><div class="prog-fill" id="tva-prog-bar" style="width:0%;"></div></div>
+        </div>
+      </div>
+      <div class="insight-strip" id="tva-insight-strip"></div>
+    </div>
+  </div>
+
+  <!-- Summary KPIs for active week -->
+  <div class="section-title">Active week — pan India summary</div>
+  <div class="kpi-grid" id="tva-kpis">
+    <div class="kpi"><div class="kpi-label">Total headcount</div><div class="kpi-value" id="tk-hc">—</div></div>
+    <div class="kpi"><div class="kpi-label">vs Target</div><div class="kpi-value" id="tk-gap">—</div><div class="kpi-sub" id="tk-gap-sub"></div></div>
+    <div class="kpi"><div class="kpi-label">Achievement %</div><div class="kpi-value" id="tk-ach">—</div></div>
+    <div class="kpi"><div class="kpi-label">Total leads</div><div class="kpi-value" id="tk-leads">—</div></div>
+    <div class="kpi"><div class="kpi-label">Certified</div><div class="kpi-value" id="tk-cert">—</div></div>
+    <div class="kpi"><div class="kpi-label">Net adds (cert–exits)</div><div class="kpi-value" id="tk-net">—</div></div>
+  </div>
+
+  <!-- WoW comparison -->
+  <div id="tva-wow-section" style="display:none;">
+    <div class="section-title">Week-on-week comparison</div>
+    <div class="wvw-grid" id="tva-wow-grid"></div>
+  </div>
+
+  <!-- City result cards -->
+  <div class="section-title">City-wise — active week</div>
+  <div class="city-grid" id="tva-city-cards"></div>
+
+  <!-- Charts row -->
+  <div id="tva-charts-section" style="display:none;">
+    <div class="section-title">Headcount vs target by city</div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">HC vs target — active week</div>
+        <div style="position:relative;height:200px;"><canvas id="tvaBarChart" role="img" aria-label="HC vs target bar chart">HC vs target.</canvas></div>
+        <div class="legend" style="margin-top:8px;">
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;background:#185FA5;border-radius:2px;display:inline-block;"></span>Actual HC</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;background:#D3D1C7;border-radius:2px;display:inline-block;"></span>Target</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Funnel conversion — active week (pan India)</div>
+        <div style="position:relative;height:200px;"><canvas id="tvaFunnelChart" role="img" aria-label="Funnel conversion chart">Funnel chart.</canvas></div>
+      </div>
+    </div>
+
+    <!-- Multi-week trend (visible when ≥2 weeks) -->
+    <div id="tva-trend-section" style="display:none;margin-top:14px;">
+      <div class="card">
+        <div class="card-title">Headcount trend — all weeks tracked</div>
+        <div style="position:relative;height:220px;"><canvas id="tvaTrendChart" role="img" aria-label="HC trend over weeks">HC trend.</canvas></div>
+        <div class="legend" id="tva-trend-legend" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- City ranking -->
+  <div id="tva-rank-section" style="display:none;">
+    <div class="section-title">City performance ranking — active week</div>
+    <div class="card">
+      <table class="rank-table" id="tva-rank-table">
+        <thead><tr><th>Rank</th><th>City</th><th>Achievement %</th><th>HC / Target</th><th>Gap</th><th>Interview→Training</th><th>Training→Cert</th><th>Wks to close gap</th><th>Risk</th></tr></thead>
+        <tbody id="tva-rank-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer"><span>Pan India Supply View · Target vs Achievement</span><span>All data stored in browser session · not sent anywhere</span></div>
+</div><!-- end tab-tva -->
+
+</div><!-- end .page -->
+
+<script>
+/* ═══════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════ */
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='ramp'&&!rampChart)recalc();
+  if(id==='tva')tvaRefreshAll();
+  if(id==='supply')svRefresh();
+}
+
+/* ═══════════════════════════════════
+   SUPPLY VIEW — LIVE REFRESH
+   Reads from TVA data when available,
+   falls back to static Wk 24 baseline
+═══════════════════════════════════ */
+let svViewingWeek = 0; // which TVA week the supply view is showing
+
+// Baseline static Wk24 data (fallback)
+const SV_BASE = {
+  wkLabel:'Wk 24',
+  panHc:452, panTgt:574,
+  leads:196, inter:86, offers:53, train:20, cert:0, exit:2,
+  convs:[{l:'Offer → Interview',v:.616},{l:'Interview → Training',v:.233},{l:'Training → Certified',v:.27},{l:'Certified → Live',v:1.0},{l:'Live → Interview (VPP)',v:.128}],
+  cities:[
+    {code:'BLR',name:'Bengaluru',hc:211,tgt:292,leads:123,inter:48,offers:36,train:11,cert:3,live:5,exit:0},
+    {code:'GGN',name:'Gurugram',hc:44,tgt:56,leads:11,inter:4,offers:0,train:0,cert:0,live:0,exit:1},
+    {code:'NOA',name:'Noida',hc:37,tgt:34,leads:10,inter:0,offers:0,train:0,cert:0,live:0,exit:0},
+    {code:'HYD',name:'Hyderabad',hc:86,tgt:107,leads:39,inter:22,offers:12,train:6,cert:5,live:5,exit:0},
+    {code:'MUM',name:'Mumbai',hc:74,tgt:87,leads:13,inter:12,offers:5,train:3,cert:1,live:1,exit:1}
+  ]
+};
+
+function svGetLiveData(wIdx){
+  // Pull from tvaWeeks[wIdx] — only if the week has at least some HC data
+  const week = tvaWeeks[wIdx];
+  const hasData = week.cities.some(d => n(d.hc) || n(d.tgt));
+  if(!hasData) return null;
+  const cities = week.cities.map((d,i)=>({
+    code: TVA_CITIES[i].code, name: TVA_CITIES[i].name,
+    hc:n(d.hc), tgt:n(d.tgt), leads:n(d.leads), inter:n(d.inter),
+    offers:n(d.offers), train:n(d.train), cert:n(d.cert), live:n(d.live), exit:n(d.exit)
+  }));
+  const totHc=cities.reduce((a,c)=>a+c.hc,0);
+  const totTgt=cities.reduce((a,c)=>a+c.tgt,0)||574;
+  const totLeads=cities.reduce((a,c)=>a+c.leads,0);
+  const totInter=cities.reduce((a,c)=>a+c.inter,0);
+  const totOffers=cities.reduce((a,c)=>a+c.offers,0);
+  const totTrain=cities.reduce((a,c)=>a+c.train,0);
+  const totCert=cities.reduce((a,c)=>a+c.cert,0);
+  const totExit=cities.reduce((a,c)=>a+c.exit,0);
+  const convs=[
+    {l:'Offer → Interview',   v: totOffers>0 ? totInter/totOffers : 0},
+    {l:'Interview → Training',v: totInter>0  ? totTrain/totInter  : 0},
+    {l:'Training → Certified',v: totTrain>0  ? totCert/totTrain   : 0},
+    {l:'Certified → Live',    v: totCert>0   ? cities.reduce((a,c)=>a+c.live,0)/totCert : 0},
+    {l:'Live → Interview (VPP)',v:0}
+  ];
+  return {wkLabel:week.label, panHc:totHc, panTgt:totTgt, leads:totLeads, inter:totInter,
+    offers:totOffers, train:totTrain, cert:totCert, exit:totExit, convs, cities};
+}
+
+function svRefresh(){
+  // Build week chips if TVA has data
+  const weeksWithData = tvaWeeks.filter(w=>w.cities.some(d=>n(d.hc)||n(d.tgt)));
+  const strip = document.getElementById('sv-week-strip');
+  const chips = document.getElementById('sv-week-chips');
+  if(weeksWithData.length > 0){
+    strip.style.display = 'flex';
+    chips.innerHTML = tvaWeeks.map((w,i)=>{
+      const hasD = w.cities.some(d=>n(d.hc)||n(d.tgt));
+      if(!hasD) return '';
+      return `<button class="week-chip ${i===svViewingWeek?'active has-data':'has-data'}" onclick="svSetWeek(${i},this)">${w.label}</button>`;
+    }).join('') + `<button class="week-chip" onclick="svSetWeek(-1,this)" style="${svViewingWeek===-1?'background:var(--surface2);font-weight:700;':''}" >Baseline (Wk 24)</button>`;
+  } else {
+    strip.style.display = 'none';
+    svViewingWeek = -1;
+  }
+
+  const live = svViewingWeek >= 0 ? svGetLiveData(svViewingWeek) : null;
+  const d = live || SV_BASE;
+  const isLive = !!live;
+
+  // Badge + subtitle
+  document.getElementById('sv-live-badge').style.display = isLive ? 'block' : 'none';
+  document.getElementById('sv-subtitle').textContent = isLive
+    ? `Weekly Tracker · Showing: ${d.wkLabel} — live from your inputs`
+    : 'Weekly Tracker · Showing: Wk 24 baseline (8–14 Jun 2025)';
+  document.getElementById('sv-footer-note').textContent = isLive
+    ? `Live data from ${d.wkLabel} · Enter more data in Target vs Achievement tab`
+    : 'Baseline data as of Wk 24, Jun 2025 · Enter real data in Target vs Achievement tab';
+  document.getElementById('sv-kpi-title').textContent = `Pan India snapshot — ${d.wkLabel}`;
+  document.getElementById('sv-conv-title').textContent = `Pan India conversion rates — ${d.wkLabel}`;
+  document.getElementById('sv-city-title').textContent = `City-wise hiring funnel — ${d.wkLabel}`;
+  document.getElementById('sv-total-target').textContent = d.panTgt;
+
+  // KPIs
+  const gap = d.panTgt - d.panHc;
+  const ach = d.panTgt > 0 ? Math.round(d.panHc/d.panTgt*100) : 0;
+  document.getElementById('sv-hc').textContent = d.panHc;
+  document.getElementById('sv-hc-sub').textContent = gap > 0 ? `▼ ${gap} vs target (${ach}%)` : gap < 0 ? `▲ Surplus ${Math.abs(gap)}` : 'On target';
+  document.getElementById('sv-hc-sub').className = 'kpi-sub ' + (gap > 0 ? 'down' : 'up');
+  document.getElementById('sv-leads').textContent = d.leads || '—';
+  document.getElementById('sv-inter').textContent = d.inter || '—';
+  const o2i = d.offers > 0 ? Math.round(d.inter/d.offers*100) : null;
+  document.getElementById('sv-inter-sub').textContent = o2i !== null ? `Offer→Interview: ${o2i}%` : '';
+  document.getElementById('sv-offers').textContent = d.offers || '—';
+  document.getElementById('sv-train').textContent = d.train || '—';
+  const i2t = d.inter > 0 ? Math.round(d.train/d.inter*100) : null;
+  document.getElementById('sv-train-sub').textContent = i2t !== null ? `Interview→Training: ${i2t}%` : '';
+  document.getElementById('sv-exit').textContent = d.exit !== undefined ? d.exit : '—';
+  document.getElementById('sv-exit-sub').textContent = d.exit <= 3 ? '↓ low attrition' : d.exit <= 7 ? 'moderate attrition' : '↑ high attrition — review';
+  document.getElementById('sv-exit-sub').className = 'kpi-sub ' + (d.exit <= 3 ? 'up' : d.exit > 6 ? 'down' : '');
+  document.getElementById('sv-offers-sub').textContent = isLive ? `${ach}% target achieved` : '↑ from 20 last week';
+
+  // Conversion bars
+  const cb = document.getElementById('conv-bars');
+  cb.innerHTML = '';
+  d.convs.forEach(c => {
+    const p = Math.min(Math.round(c.v * 100), 100);
+    const col = p >= 60 ? '#1D9E75' : p >= 30 ? '#BA7517' : '#C0392B';
+    cb.innerHTML += `<div class="conv-row"><span class="conv-label">${c.l}</span><div class="conv-track"><div class="conv-fill" style="width:${p}%;background:${col};"></div></div><span class="conv-pct" style="color:${col};">${p}%</span></div>`;
+  });
+
+  // City grid
+  const cg = document.getElementById('city-grid');
+  cg.innerHTML = '';
+  d.cities.forEach(c => {
+    const gap = c.tgt > 0 ? c.tgt - c.hc : 0;
+    const isOver = gap < 0;
+    const pct = c.tgt > 0 ? Math.round(c.hc/c.tgt*100) : 0;
+    const col = pct >= 100 ? '#1D9E75' : pct >= 80 ? '#BA7517' : '#C0392B';
+    const i2t = c.inter > 0 ? Math.round(c.train/c.inter*100) : null;
+    const t2c = c.train > 0 ? Math.round(c.cert/c.train*100) : null;
+    cg.innerHTML += `<div class="city-card">
+      <div class="city-header">
+        <div><div class="city-name">${c.name} (${c.code})</div>
+        <div class="city-hc">HC: ${c.hc||'—'} / Target: ${c.tgt||'—'}${isLive&&c.tgt?' · '+pct+'%':''}</div></div>
+        <span class="badge ${isOver?'badge-green':gap>20?'badge-red':'badge-amber'}">${isOver?'Surplus '+Math.abs(gap):gap===0?'On target':'Gap '+gap}</span>
+      </div>
+      ${isLive&&c.tgt?`<div class="prog-wrap" style="margin-bottom:8px;"><div class="prog-fill" style="width:${Math.min(pct,100)}%;background:${col};"></div></div>`:''}
+      <div class="funnel-row"><span class="funnel-key">Leads</span><span class="funnel-val">${c.leads||'—'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Interviewed</span><span class="funnel-val">${c.inter||'—'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Offers</span><span class="funnel-val">${c.offers||'—'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Trained</span><span class="funnel-val">${c.train||'—'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Certified</span><span class="funnel-val">${c.cert||'—'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Live</span><span class="funnel-val">${c.live||'—'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Exit</span><span class="funnel-val">${c.exit!==undefined?c.exit:'—'}</span></div>
+      ${i2t!==null?`<div class="funnel-row"><span class="funnel-key">Interview→Training</span><span class="funnel-val" style="color:${i2t<20?'var(--red)':i2t<35?'var(--amber)':'var(--green)'};">${i2t}%</span></div>`:''}
+      ${t2c!==null?`<div class="funnel-row"><span class="funnel-key">Training→Cert</span><span class="funnel-val" style="color:${t2c<50?'var(--red)':t2c<70?'var(--amber)':'var(--green)'};">${t2c}%</span></div>`:''}
+    </div>`;
+  });
+}
+
+function svSetWeek(idx, btn){
+  svViewingWeek = idx;
+  svRefresh();
+}
+
+/* ═══════════════════════════════════
+   STATIC DATA
+═══════════════════════════════════ */
+const wks9=['Wk16','Wk17','Wk18','Wk19','Wk20','Wk21','Wk22','Wk23','Wk24'];
+const overall={leads:[147,113,135,123,134,138,143,119,196],inter:[60,47,79,60,95,76,49,60,86],offers:[17,16,12,24,22,18,21,20,53],training:[8,4,6,8,18,8,8,13,20],exit:[8,7,11,6,5,3,5,6,2]};
+const cities=[
+  {code:'BLR',name:'Bengaluru',hc:211,target:292,gap:81,leads:[43,57,53,50,63,45,70,74,123],inter:[21,30,34,26,62,33,21,33,48],offers:[10,7,6,12,15,10,9,14,36],training:[1,1,4,3,13,3,4,6,11],cert:[1,1,3,2,3,0,0,3,3],live:[1,1,3,2,3,0,0,3,5],exit:[5,5,8,5,0,2,5,3,0]},
+  {code:'GGN',name:'Gurugram',hc:44,target:56,gap:11,leads:[40,7,13,19,14,31,20,5,11],inter:[5,3,7,8,5,12,3,3,4],offers:[1,2,2,4,1,3,1,1,0],training:[2,1,0,3,2,1,0,0,0],cert:[2,1,0,3,2,1,0,0,0],live:[2,1,0,3,2,1,0,0,0],exit:[0,0,1,1,1,0,0,0,1]},
+  {code:'NOA',name:'Noida',hc:37,target:34,gap:-3,leads:[13,1,13,16,10,13,14,6,10],inter:[6,0,3,4,1,4,2,0,0],offers:[1,0,2,3,0,2,2,0,0],training:[0,0,0,0,0,0,0,0,0],cert:[0,0,0,0,0,0,0,0,0],live:[0,0,0,0,0,0,0,0,0],exit:[2,0,0,0,0,0,0,0,0]},
+  {code:'HYD',name:'Hyderabad',hc:86,target:107,gap:21,leads:[40,33,11,19,25,27,14,18,39],inter:[23,10,7,4,7,10,11,11,22],offers:[2,5,0,1,2,2,5,5,12],training:[3,0,1,1,1,0,2,6,6],cert:[3,0,1,0,1,0,2,5,5],live:[3,0,1,0,1,0,2,5,5],exit:[1,0,2,0,2,0,0,0,0]},
+  {code:'MUM',name:'Mumbai',hc:74,target:87,gap:13,leads:[11,15,45,19,22,22,25,16,13],inter:[5,4,28,18,20,17,12,13,12],offers:[3,2,2,4,4,1,4,0,5],training:[2,2,1,1,2,4,2,1,3],cert:[0,1,1,1,2,3,2,1,1],live:[0,1,1,1,1,3,2,1,1],exit:[0,2,0,0,2,1,0,3,1]}
+];
+const bgv=[{city:'BLR',total:382,prog:2,insuf:9,ver:371},{city:'GGN',total:73,prog:0,insuf:1,ver:72},{city:'NOA',total:69,prog:0,insuf:0,ver:69},{city:'HYD',total:134,prog:4,insuf:5,ver:125},{city:'MUM',total:94,prog:2,insuf:6,ver:86}];
+const assets=[{label:'First Fill Indent Fulfillment',vals:[100,100,100,100,100]},{label:'Asset Issuance (In-Full)',vals:[100,100,100,100,100]},{label:'Asset Tagging — e-Medic',vals:[99.5,96.1,100,100,98.6]},{label:'Asset Tagging — OCC',vals:[99,100,100,100,100]}];
+const cityOrder=['BLR','GGN','NOA','HYD','MUM'];
+const TARGET_TOTAL=574,START_HC=452,RAMP_WEEKS=12;
+const RAMP_LABELS=['Wk25','Wk26','Wk27','Wk28','Wk29','Wk30','Wk31','Wk32','Wk33','Wk34','Wk35','Wk36'];
+
+/* ═══════════════════════════════════
+   TAB 1 RENDER
+═══════════════════════════════════ */
+// Conversion bars rendered by svRefresh()
+new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:wks9,datasets:[{label:'Leads acted',data:overall.leads,borderColor:'#185FA5',tension:.3,borderWidth:2,pointRadius:3,fill:false,borderDash:[]},{label:'Interviewed',data:overall.inter,borderColor:'#1D9E75',tension:.3,borderWidth:2,pointRadius:3,fill:false,borderDash:[5,3]},{label:'Offers made',data:overall.offers,borderColor:'#BA7517',tension:.3,borderWidth:2,pointRadius:3,fill:false,borderDash:[2,3]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}},beginAtZero:true}}}});
+document.getElementById('trend-legend').innerHTML=[['Leads acted','#185FA5',''],['Interviewed','#1D9E75','5 3'],['Offers made','#BA7517','2 3']].map(([l,c,d])=>`<span style="display:flex;align-items:center;gap:5px;"><svg width="18" height="4"><line x1="0" y1="2" x2="18" y2="2" stroke="${c}" stroke-width="2" stroke-dasharray="${d}"/></svg>${l}</span>`).join('');
+// City grid is rendered dynamically by svRefresh()
+bgv.forEach(r=>{const vp=Math.round(r.ver/r.total*100);document.getElementById('bgv-body').innerHTML+=`<tr><td><strong>${r.city}</strong></td><td>${r.total}</td><td>${r.prog}</td><td><span class="pill ${r.insuf>3?'pill-red':'pill-green'}">${r.insuf}</span></td><td>${r.ver}</td><td>${vp}%</td></tr>`;});
+assets.forEach(a=>{let rows=cityOrder.map((c,i)=>{const v=a.vals[i];return`<div class="asset-row"><span style="color:var(--text-2);">${c}</span><span class="${v>=99?'asset-ok':'asset-warn'}">${v}%</span></div>`;}).join('');document.getElementById('asset-grid').innerHTML+=`<div><div style="font-size:11px;font-weight:600;color:var(--text-2);margin-bottom:6px;">${a.label}</div>${rows}</div>`;});
+
+/* ═══════════════════════════════════
+   TAB 2 — RAMP
+═══════════════════════════════════ */
+let rampChart=null;
+function project(s){const rows=[];let hc=START_HC;for(let w=0;w<RAMP_WEEKS;w++){const inter=Math.round(s.leads*.44);const offers=Math.round(inter*s.offint);const trained=Math.round(offers*s.conv);const certified=Math.round(trained*s.cert);const net=Math.max(certified-s.exit,0);hc+=net;rows.push({w:w+1,leads:s.leads,inter,offers,trained,certified,exit:s.exit,net,hc});}return rows;}
+function recalc(){
+  const s={leads:parseInt(document.getElementById('s-leads').value),conv:parseInt(document.getElementById('s-conv').value)/100,cert:parseInt(document.getElementById('s-cert').value)/100,exit:parseInt(document.getElementById('s-exit').value),offint:parseInt(document.getElementById('s-offint').value)/100};
+  document.getElementById('v-leads').textContent=s.leads;document.getElementById('v-conv').textContent=Math.round(s.conv*100)+'%';document.getElementById('v-cert').textContent=Math.round(s.cert*100)+'%';document.getElementById('v-exit').textContent=s.exit;document.getElementById('v-offint').textContent=Math.round(s.offint*100)+'%';
+  const rows=project(s);const hitWk=rows.find(r=>r.hc>=TARGET_TOTAL);const finalHc=rows[rows.length-1].hc;const netPerWk=Math.round(rows.reduce((a,r)=>a+r.net,0)/rows.length);const totalCert=rows.reduce((a,r)=>a+r.certified,0);
+  const ep=document.getElementById('eta-pill');if(hitWk){ep.textContent=RAMP_LABELS[hitWk.w-1];ep.className='';}else{ep.textContent='Beyond Wk36 ('+finalHc+')';ep.className='miss';}
+  document.getElementById('ramp-kpis').innerHTML=`<div class="kpi"><div class="kpi-label">Avg net adds/week</div><div class="kpi-value">${netPerWk}</div><div class="kpi-sub">Need ${Math.ceil(122/RAMP_WEEKS)} to close in ${RAMP_WEEKS} wks</div></div><div class="kpi"><div class="kpi-label">Total certified (12 wks)</div><div class="kpi-value">${totalCert}</div><div class="kpi-sub">Gross additions</div></div><div class="kpi"><div class="kpi-label">Leads set</div><div class="kpi-value">${s.leads}</div><div class="kpi-sub">vs 196 in Wk24</div></div><div class="kpi"><div class="kpi-label">HC at Wk36</div><div class="kpi-value">${finalHc}</div><div class="kpi-sub ${finalHc>=TARGET_TOTAL?'up':'down'}">${finalHc>=TARGET_TOTAL?'Target met':'Gap '+(TARGET_TOTAL-finalHc)}</div></div>`;
+  let tbody='';rows.forEach(r=>{const gap=TARGET_TOTAL-r.hc;tbody+=`<tr><td>${RAMP_LABELS[r.w-1]}</td><td>${r.leads}</td><td>${r.inter}</td><td>${r.offers}</td><td>${r.trained}</td><td>${r.certified}</td><td>${r.exit}</td><td class="${r.net>0?'net-pos':''}">${r.net>0?'+':''}${r.net}</td><td>${r.hc}</td><td>${gap<=0?'<span class="hit">Hit</span>':`<span class="${gap<30?'warn-text':'miss'}">-${gap}</span>`}</td></tr>`;});
+  document.getElementById('ramp-tbody').innerHTML=tbody;const totNet=rows.reduce((a,r)=>a+r.net,0);document.getElementById('ramp-tfoot').innerHTML=`<td>Total</td><td></td><td></td><td></td><td></td><td>${totalCert}</td><td>${s.exit*RAMP_WEEKS}</td><td>+${totNet}</td><td>${rows[rows.length-1].hc}</td><td></td>`;
+  const hcArr=rows.map(r=>r.hc);
+  if(rampChart){rampChart.data.datasets[0].data=hcArr;rampChart.update();}
+  else{rampChart=new Chart(document.getElementById('rampChart'),{type:'line',data:{labels:RAMP_LABELS,datasets:[{label:'Projected HC',data:hcArr,borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',tension:.3,borderWidth:2,pointRadius:3,fill:true},{label:'Target',data:Array(RAMP_WEEKS).fill(TARGET_TOTAL),borderColor:'#C0392B',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,borderDash:[5,4]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}},min:420,max:620}}}});document.getElementById('ramp-legend').innerHTML=`<span style="display:flex;align-items:center;gap:5px;"><svg width="18" height="4"><line x1="0" y1="2" x2="18" y2="2" stroke="#185FA5" stroke-width="2"/></svg>Projected HC</span><span style="display:flex;align-items:center;gap:5px;"><svg width="18" height="4"><line x1="0" y1="2" x2="18" y2="2" stroke="#C0392B" stroke-width="2" stroke-dasharray="5 4"/></svg>Target 574</span>`;}
+  document.getElementById('city-ramp-grid').innerHTML=cities.map(c=>{const gap=Math.max(c.target-c.hc,0);const need=gap>0?Math.ceil(gap/RAMP_WEEKS):0;const isOver=c.hc>=c.target;return`<div class="city-ramp-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:13px;font-weight:600;">${c.name}</span><span class="badge ${isOver?'badge-green':'badge-red'}">${isOver?'Surplus':'Gap '+gap}</span></div><div class="funnel-row"><span class="funnel-key">Current HC</span><span class="funnel-val">${c.hc}</span></div><div class="funnel-row"><span class="funnel-key">Target</span><span class="funnel-val">${c.target}</span></div><div class="funnel-row"><span class="funnel-key">Adds needed</span><span class="funnel-val">${gap}</span></div><div class="funnel-row"><span class="funnel-key">Needed/week</span><span class="funnel-val" style="color:${need>3?'#C0392B':'#1D9E75'}">${need>0?'+'+need:'—'}</span></div></div>`;}).join('');
+  document.getElementById('actions-list').innerHTML=[{text:`Increase pan India leads to <strong>${s.leads}/week</strong>. BLR sourcing team should target 90+ alone.`},{text:`Fix Interview→Training dropout at <strong>${Math.round(s.conv*100)}%</strong>. Structured follow-up within 24h of selection is critical.`},{text:`Recover BLR Training→Certified to <strong>${Math.round(s.cert*100)}%</strong>. Audit Wk20–22 failed batches.`},{text:`Unblock Noida pipeline. Zero throughput for 4+ weeks is structural — check BGV hold, trainer availability, kit fulfilment.`},{text:`Hold exits at <strong>${s.exit}/week</strong> or below. Retention calls for recently certified e-Medics reduce early churn.`}].map((a,i)=>`<div class="action-row"><div class="action-num">${i+1}</div><span class="action-text">${a.text}</span></div>`).join('');
+}
+
+/* ═══════════════════════════════════
+   TAB 3 — TVA DATA MODEL
+═══════════════════════════════════ */
+const TVA_CITIES=[{code:'BLR',name:'Bengaluru'},{code:'GGN',name:'Gurugram'},{code:'NOA',name:'Noida'},{code:'HYD',name:'Hyderabad'},{code:'MUM',name:'Mumbai'}];
+const TVA_FIELDS=['hc','tgt','leads','inter','offers','train','cert','live','exit','abs'];
+const CITY_COLORS=['#185FA5','#1D9E75','#BA7517','#C0392B','#7F77DD'];
+
+// weeks = [{label:'Wk 25', cities:[{hc,tgt,leads,...}, ...5 cities]}]
+let tvaWeeks=[{label:'Wk 25',cities:TVA_CITIES.map(()=>Object.fromEntries(TVA_FIELDS.map(f=>[f,''])))}];
+let tvaActiveWeek=0;
+let tvaActiveCity=0;
+let tvaBarChart=null,tvaFunnelChart=null,tvaTrendChart=null;
+
+function n(v){return parseFloat(v)||0;}
+
+function tvaAddWeek(){
+  const nextNum=tvaWeeks.length+1;
+  tvaWeeks.push({label:'Wk '+(24+nextNum),cities:TVA_CITIES.map(()=>Object.fromEntries(TVA_FIELDS.map(f=>[f,''])))});
+  tvaActiveWeek=tvaWeeks.length-1;
+  tvaActiveCity=0;
+  tvaRenderChips();
+  tvaLoadForm();
+  tvaRefreshAll();
+}
+
+function tvaRenderChips(){
+  const container=document.getElementById('week-chips');
+  container.innerHTML=tvaWeeks.map((w,i)=>{
+    const hasData=w.cities.some(c=>TVA_FIELDS.some(f=>c[f]!==''));
+    return`<button class="week-chip ${i===tvaActiveWeek?'active':''} ${hasData?'has-data':''}" onclick="tvaSelectWeek(${i},this)">${w.label}</button>`;
+  }).join('')+`<button class="btn" onclick="tvaRenameWeek()" style="padding:4px 10px;font-size:11px;">✏ Rename</button>`;
+}
+
+function tvaSelectWeek(idx,btn){
+  tvaSaveForm();
+  tvaActiveWeek=idx;
+  tvaActiveCity=0;
+  document.querySelectorAll('.ci-tab').forEach((t,i)=>{t.classList.toggle('active',i===0);});
+  tvaRenderChips();
+  tvaLoadForm();
+  tvaRefreshAll();
+}
+
+function tvaRenameWeek(){
+  const newLabel=prompt('Rename week:',tvaWeeks[tvaActiveWeek].label);
+  if(newLabel){tvaWeeks[tvaActiveWeek].label=newLabel.trim();tvaRenderChips();}
+}
+
+function tvaSelectCity(idx,btn){
+  tvaSaveForm();
+  tvaActiveCity=idx;
+  document.querySelectorAll('.ci-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  tvaLoadForm();
+  tvaLiveCityInsights();
+  tvaUpdateCityTabs();
+}
+
+function tvaSaveForm(){
+  const cityData=tvaWeeks[tvaActiveWeek].cities[tvaActiveCity];
+  TVA_FIELDS.forEach(f=>{cityData[f]=document.getElementById('tf-'+f).value;});
+}
+
+function tvaLoadForm(){
+  const cityData=tvaWeeks[tvaActiveWeek].cities[tvaActiveCity];
+  TVA_FIELDS.forEach(f=>{document.getElementById('tf-'+f).value=cityData[f]||'';});
+  document.getElementById('tva-entry-title').textContent=tvaWeeks[tvaActiveWeek].label+' — '+TVA_CITIES[tvaActiveCity].name+' ('+TVA_CITIES[tvaActiveCity].code+')';
+}
+
+function tvaOnInput(){
+  tvaSaveForm();
+  tvaLiveCityInsights();
+  tvaUpdateCityTabs();
+  tvaRefreshAll();
+  svRefresh();
+}
+
+function tvaUpdateCityTabs(){
+  TVA_CITIES.forEach((_,i)=>{
+    const tab=document.getElementById('cit-'+i);
+    const d=tvaWeeks[tvaActiveWeek].cities[i];
+    const has=TVA_FIELDS.some(f=>d[f]!=='');
+    if(has)tab.classList.add('has-data');else tab.classList.remove('has-data');
+  });
+}
+
+function tvaLiveCityInsights(){
+  const d=tvaWeeks[tvaActiveWeek].cities[tvaActiveCity];
+  const hc=n(d.hc),tgt=n(d.tgt),inter=n(d.inter),train=n(d.train),cert=n(d.cert),exit=n(d.exit),abs=n(d.abs);
+  const pEl=document.getElementById('tva-city-pills');
+  if(!hc&&!tgt){pEl.style.display='none';return;}
+  pEl.style.display='block';
+  const pct=tgt>0?Math.round(hc/tgt*100):0;const gap=tgt-hc;
+  document.getElementById('tva-prog-label').textContent=`HC ${hc} / Target ${tgt} — Gap ${gap>0?gap:gap===0?'0':'Surplus '+Math.abs(gap)}`;
+  document.getElementById('tva-prog-pct').textContent=pct+'%';
+  document.getElementById('tva-prog-pct').style.color=pct>=100?'#1D9E75':pct>=80?'#BA7517':'#C0392B';
+  const bar=document.getElementById('tva-prog-bar');bar.style.width=Math.min(pct,100)+'%';bar.style.background=pct>=100?'#1D9E75':pct>=80?'#BA7517':'#C0392B';
+  const pills=[];
+  if(pct>=100)pills.push({cls:'ins-green',icon:'✓',text:'On / above target'});
+  if(gap>0&&gap<=20)pills.push({cls:'ins-amber',icon:'!',text:'Near target — '+gap+' to go'});
+  if(gap>20)pills.push({cls:'ins-red',icon:'▼',text:gap+' below target'});
+  if(inter>0&&train>0&&train/inter<.2)pills.push({cls:'ins-red',icon:'⚠',text:'Interview→Training: '+Math.round(train/inter*100)+'% (low)'});
+  if(inter>0&&train>0&&train/inter>=.35)pills.push({cls:'ins-green',icon:'↑',text:'Interview→Training: '+Math.round(train/inter*100)+'%'});
+  if(train>0&&cert>0&&cert/train<.5)pills.push({cls:'ins-red',icon:'⚠',text:'Training→Cert: '+Math.round(cert/train*100)+'% (low)'});
+  if(exit>0&&cert>0&&exit>=cert)pills.push({cls:'ins-red',icon:'↔',text:'Exits offsetting certs'});
+  if(abs>0)pills.push({cls:'ins-amber',icon:'!',text:abs+' absconded in training'});
+  const certPerWk=cert||0;const wksToClose=certPerWk>0&&gap>0?Math.ceil(gap/certPerWk):null;
+  if(wksToClose)pills.push({cls:wksToClose<=8?'ins-amber':'ins-red',icon:'⏱',text:wksToClose+' wks to close gap at current cert rate'});
+  document.getElementById('tva-insight-strip').innerHTML=pills.map(p=>`<span class="ins-pill ${p.cls}">${p.icon} ${p.text}</span>`).join('');
+}
+
+function tvaWeekSummary(wIdx){
+  const w=tvaWeeks[wIdx];
+  let totalHc=0,totalTgt=0,totalLeads=0,totalCert=0,totalExit=0;
+  w.cities.forEach(d=>{totalHc+=n(d.hc);totalTgt+=n(d.tgt);totalLeads+=n(d.leads);totalCert+=n(d.cert);totalExit+=n(d.exit);});
+  return{totalHc,totalTgt,totalLeads,totalCert,totalExit,gap:totalTgt-totalHc,ach:totalTgt>0?Math.round(totalHc/totalTgt*100):0,net:totalCert-totalExit};
+}
+
+function tvaRefreshAll(){
+  tvaRenderChips();
+  tvaUpdateCityTabs();
+  tvaLiveCityInsights();
+  // summary KPIs
+  const s=tvaWeekSummary(tvaActiveWeek);
+  document.getElementById('tk-hc').textContent=s.totalHc||'—';
+  const gEl=document.getElementById('tk-gap');gEl.textContent=s.gap>0?'-'+s.gap:s.gap<0?'+'+Math.abs(s.gap):'On target';gEl.style.color=s.gap>0?'var(--red)':s.gap<0?'var(--green)':'';
+  document.getElementById('tk-gap-sub').textContent=s.gap>0?'shortfall':s.gap<0?'surplus':'';document.getElementById('tk-gap-sub').className='kpi-sub '+(s.gap>0?'down':'up');
+  const aEl=document.getElementById('tk-ach');aEl.textContent=s.totalTgt?s.ach+'%':'—';aEl.style.color=s.ach>=100?'var(--green)':s.ach>=80?'var(--amber)':'var(--red)';
+  document.getElementById('tk-leads').textContent=s.totalLeads||'—';
+  document.getElementById('tk-cert').textContent=s.totalCert||'—';
+  const nEl=document.getElementById('tk-net');nEl.textContent=s.totalCert?s.net:('—');nEl.style.color=s.net>0?'var(--green)':s.net<0?'var(--red)':'';
+  // WoW
+  if(tvaActiveWeek>0){
+    document.getElementById('tva-wow-section').style.display='block';
+    const prev=tvaWeekSummary(tvaActiveWeek-1);
+    const cur=s;
+    const metrics=[['Total HC',cur.totalHc,prev.totalHc,''],['Achievement %',cur.ach,prev.ach,'%'],['Leads',cur.totalLeads,prev.totalLeads,''],['Certified',cur.totalCert,prev.totalCert,''],['Exits',cur.totalExit,prev.totalExit,''],['Net adds',cur.net,prev.net,'']];
+    document.getElementById('tva-wow-grid').innerHTML=metrics.map(([l,c,p,u])=>{const diff=c-p;const cls=l==='Exits'?(diff<0?'delta-pos':'delta-neg'):(diff>0?'delta-pos':diff<0?'delta-neg':'delta-neu');return`<div class="wvw-card"><div class="wvw-label">${l}</div><div class="wvw-vals"><span class="wvw-cur">${c||'—'}${u}</span><span class="wvw-prev">prev: ${p||'—'}${u}</span><span class="wvw-delta ${cls}">${diff>0?'+':''}${diff}${u}</span></div></div>`;}).join('');
+  }else{document.getElementById('tva-wow-section').style.display='none';}
+  // city cards
+  const hasAny=tvaWeeks[tvaActiveWeek].cities.some(d=>TVA_FIELDS.some(f=>d[f]!==''));
+  document.getElementById('tva-city-cards').innerHTML=TVA_CITIES.map((c,i)=>{
+    const d=tvaWeeks[tvaActiveWeek].cities[i];const hc=n(d.hc),tgt=n(d.tgt);
+    if(!hc&&!tgt)return`<div style="background:var(--surface2);border:1px dashed var(--border-md);border-radius:var(--radius-lg);padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><span style="font-size:12px;font-weight:600;color:var(--text-2);">${c.name} (${c.code})</span><span style="font-size:11px;color:var(--text-3);">No data entered</span></div>`;
+    const gap=tgt-hc,pct=tgt>0?Math.round(hc/tgt*100):0,col=pct>=100?'#1D9E75':pct>=80?'#BA7517':'#C0392B';
+    const leads=n(d.leads),inter=n(d.inter),cert=n(d.cert),train=n(d.train),exit=n(d.exit);
+    const i2t=inter>0?Math.round(n(d.train)/inter*100):null;const t2c=train>0?Math.round(cert/train*100):null;
+    const certPerWk=cert;const wkClose=certPerWk>0&&gap>0?Math.ceil(gap/certPerWk):null;
+    return`<div class="city-card">
+      <div class="city-header"><div><div class="city-name">${c.name} (${c.code})</div><div class="city-hc" style="margin-top:2px;">HC ${hc} / Target ${tgt}</div></div><span class="badge ${pct>=100?'badge-green':pct>=80?'badge-amber':'badge-red'}">${pct>=100?'On target':pct>=80?'Near target':'Below target'}</span></div>
+      <div class="prog-wrap" style="margin-bottom:8px;"><div class="prog-fill" style="width:${Math.min(pct,100)}%;background:${col};"></div></div>
+      <div class="funnel-row"><span class="funnel-key">Achievement</span><span class="funnel-val" style="color:${col};">${tgt?pct+'%':'—'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Gap / surplus</span><span class="funnel-val" style="color:${gap>0?'var(--red)':gap<0?'var(--green)':''};">${gap>0?'-'+gap:gap<0?'+'+Math.abs(gap):'On target'}</span></div>
+      <div class="funnel-row"><span class="funnel-key">Leads / Cert</span><span class="funnel-val">${leads||'—'} / ${cert||'—'}</span></div>
+      ${i2t!==null?`<div class="funnel-row"><span class="funnel-key">Interview→Training</span><span class="funnel-val" style="color:${i2t<20?'#C0392B':i2t<35?'#BA7517':'#1D9E75'};">${i2t}%</span></div>`:''}
+      ${t2c!==null?`<div class="funnel-row"><span class="funnel-key">Training→Certified</span><span class="funnel-val" style="color:${t2c<50?'#C0392B':t2c<70?'#BA7517':'#1D9E75'};">${t2c}%</span></div>`:''}
+      <div class="funnel-row"><span class="funnel-key">Exits</span><span class="funnel-val">${exit||'—'}</span></div>
+      ${wkClose?`<div class="funnel-row"><span class="funnel-key">Wks to close gap</span><span class="funnel-val" style="color:${wkClose<=6?'var(--amber)':'var(--red)'};">${wkClose}</span></div>`:''}
+    </div>`;
+  }).join('');
+  // charts
+  document.getElementById('tva-charts-section').style.display=hasAny?'block':'none';
+  document.getElementById('tva-rank-section').style.display=hasAny?'block':'none';
+  if(hasAny){
+    const hcArr=tvaWeeks[tvaActiveWeek].cities.map(d=>n(d.hc));
+    const tgtArr=tvaWeeks[tvaActiveWeek].cities.map(d=>n(d.tgt));
+    if(tvaBarChart){tvaBarChart.data.datasets[0].data=hcArr;tvaBarChart.data.datasets[1].data=tgtArr;tvaBarChart.update();}
+    else{tvaBarChart=new Chart(document.getElementById('tvaBarChart'),{type:'bar',data:{labels:TVA_CITIES.map(c=>c.code),datasets:[{label:'Actual HC',data:hcArr,backgroundColor:'#185FA5',borderRadius:4,barPercentage:.55},{label:'Target',data:tgtArr,backgroundColor:'#D3D1C7',borderRadius:4,barPercentage:.55}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}},beginAtZero:true}}}});}
+    // funnel chart pan India
+    const wData=tvaWeeks[tvaActiveWeek];let tLeads=0,tInter=0,tOffers=0,tTrain=0,tCert=0,tLive=0;
+    wData.cities.forEach(d=>{tLeads+=n(d.leads);tInter+=n(d.inter);tOffers+=n(d.offers);tTrain+=n(d.train);tCert+=n(d.cert);tLive+=n(d.live);});
+    const fData=[tLeads,tInter,tOffers,tTrain,tCert,tLive];const fLabels=['Leads','Interviewed','Offers','Trained','Certified','Live'];
+    if(tvaFunnelChart){tvaFunnelChart.data.datasets[0].data=fData;tvaFunnelChart.update();}
+    else{tvaFunnelChart=new Chart(document.getElementById('tvaFunnelChart'),{type:'bar',data:{labels:fLabels,datasets:[{label:'Count',data:fData,backgroundColor:['#B5D4F4','#85B7EB','#378ADD','#185FA5','#0C447C','#1D9E75'],borderRadius:4,barPercentage:.7}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},y:{grid:{display:false},ticks:{font:{size:11}}}}}});}
+    // multi-week trend
+    if(tvaWeeks.length>=2){
+      document.getElementById('tva-trend-section').style.display='block';
+      const labels=tvaWeeks.map(w=>w.label);
+      const cityDatasets=TVA_CITIES.map((c,i)=>({label:c.code,data:tvaWeeks.map(w=>n(w.cities[i].hc)),borderColor:CITY_COLORS[i],backgroundColor:'transparent',tension:.3,borderWidth:2,pointRadius:3,borderDash:i>2?[4,3]:[]}));
+      if(tvaTrendChart){tvaTrendChart.data.labels=labels;tvaTrendChart.data.datasets=cityDatasets;tvaTrendChart.update();}
+      else{tvaTrendChart=new Chart(document.getElementById('tvaTrendChart'),{type:'line',data:{labels,datasets:cityDatasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}},beginAtZero:true}}}});
+        document.getElementById('tva-trend-legend').innerHTML=TVA_CITIES.map((c,i)=>`<span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;background:${CITY_COLORS[i]};border-radius:2px;display:inline-block;"></span>${c.code}</span>`).join('');}
+    }else{document.getElementById('tva-trend-section').style.display='none';}
+    // ranking table
+    const ranked=TVA_CITIES.map((c,i)=>{
+      const d=tvaWeeks[tvaActiveWeek].cities[i];
+      const hc=n(d.hc),tgt=n(d.tgt),inter=n(d.inter),train=n(d.train),cert=n(d.cert),exit=n(d.exit);
+      const pct=tgt>0?Math.round(hc/tgt*100):0;const gap=Math.max(tgt-hc,0);
+      const i2t=inter>0?Math.round(train/inter*100):null;const t2c=train>0?Math.round(cert/train*100):null;
+      const wkClose=cert>0&&gap>0?Math.ceil(gap/cert):null;
+      let riskScore=0;if(pct<80)riskScore+=3;else if(pct<95)riskScore+=1;if(i2t!==null&&i2t<20)riskScore+=2;if(t2c!==null&&t2c<50)riskScore+=2;if(exit>0&&cert>0&&exit>=cert)riskScore+=2;
+      const risk=riskScore>=4?'High':riskScore>=2?'Medium':'Low';
+      return{...c,hc,tgt,pct,gap,i2t,t2c,wkClose,risk,riskScore};
+    }).filter(c=>c.hc||c.tgt).sort((a,b)=>b.pct-a.pct);
+    document.getElementById('tva-rank-body').innerHTML=ranked.map((c,idx)=>{
+      const rankCls=idx===0?'rank-1':idx===1?'rank-2':idx===2?'rank-3':'';
+      const riskCls=c.risk==='High'?'risk-high':c.risk==='Medium'?'risk-med':'risk-low';
+      return`<tr>
+        <td><span class="rank-num ${rankCls}">${idx+1}</span></td>
+        <td><strong>${c.name}</strong></td>
+        <td style="color:${c.pct>=100?'var(--green)':c.pct>=80?'var(--amber)':'var(--red)'};font-weight:700;">${c.tgt?c.pct+'%':'—'}</td>
+        <td>${c.hc} / ${c.tgt||'—'}</td>
+        <td style="color:${c.gap>0?'var(--red)':'var(--green)'};">${c.gap>0?'-'+c.gap:'Surplus'}</td>
+        <td style="color:${c.i2t!==null&&c.i2t<20?'var(--red)':c.i2t!==null&&c.i2t<35?'var(--amber)':'var(--green)'};">${c.i2t!==null?c.i2t+'%':'—'}</td>
+        <td style="color:${c.t2c!==null&&c.t2c<50?'var(--red)':c.t2c!==null&&c.t2c<70?'var(--amber)':'var(--green)'};">${c.t2c!==null?c.t2c+'%':'—'}</td>
+        <td style="font-weight:600;">${c.wkClose?c.wkClose+' wks':'—'}</td>
+        <td><span class="risk-flag ${riskCls}">${c.risk}</span></td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+function tvaReset(){
+  if(!confirm('Reset all Target vs Achievement data?'))return;
+  tvaWeeks=[{label:'Wk 25',cities:TVA_CITIES.map(()=>Object.fromEntries(TVA_FIELDS.map(f=>[f,''])))}];
+  tvaActiveWeek=0;tvaActiveCity=0;svViewingWeek=-1;
+  TVA_FIELDS.forEach(f=>{document.getElementById('tf-'+f).value='';});
+  document.querySelectorAll('.ci-tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+  document.getElementById('tva-city-pills').style.display='none';
+  document.getElementById('tva-entry-title').textContent='Wk 25 — Bengaluru (BLR)';
+  if(tvaBarChart){tvaBarChart.destroy();tvaBarChart=null;}
+  if(tvaFunnelChart){tvaFunnelChart.destroy();tvaFunnelChart=null;}
+  if(tvaTrendChart){tvaTrendChart.destroy();tvaTrendChart=null;}
+  tvaRefreshAll();
+  svRefresh();
+}
+
+// Init
+tvaRenderChips();
+tvaLoadForm();
+tvaRefreshAll();
+recalc();
+svRefresh();
+</script>
+</body>
+</html>
